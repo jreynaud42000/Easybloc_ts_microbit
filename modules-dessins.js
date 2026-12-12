@@ -1588,12 +1588,44 @@ function secteurServo(angle) {
     return `M 0 0 L ${-r} 0 A ${r} ${r} 0 0 1 ${(-r * Math.cos(a)).toFixed(2)} ${(-r * Math.sin(a)).toFixed(2)} Z`;
 }
 
+// Rotation visible du bras (dec. 2026, demande de l'utilisateur : le bras sautait d'un angle a l'autre) : il tourne a
+// vitesse constante, SERVO_VITESSE degres par seconde, ralentie pour que l'eleve voie le mouvement (un vrai SG90 fait
+// 60 degres en 0,1 s). Le dernier angle de chaque servomoteur est garde par module, pour qu'un montage redessine
+// reparte de la position atteinte et non de 90.
+const SERVO_VITESSE = 90;
+const angleServos = new Map(), animServos = new WeakMap();
+function tournerServo(g, croix, secteur, cible) {
+    const cle = ((g.closest && g.closest('[data-id]')) || g).getAttribute('data-id') + '|' + (g.getAttribute('data-voie') || '');
+    const anim = animServos.get(croix);
+    if (anim && anim.cible === cible) return;
+    if (anim) { cancelAnimationFrame(anim.id); clearTimeout(anim.fin); }
+    const poser = v => {
+        croix.setAttribute('transform', `rotate(${v.toFixed(1)})`);
+        if (secteur) secteur.setAttribute('d', secteurServo(v));
+        angleServos.set(cle, v);
+    };
+    const depart = anim ? anim.actuel : (angleServos.has(cle) ? angleServos.get(cle) : 90);
+    const duree = Math.abs(cible - depart) / SERVO_VITESSE * 1000;
+    // Page cachee : le navigateur suspend requestAnimationFrame, le bras va directement a sa place.
+    if (duree < 20 || typeof requestAnimationFrame !== 'function' || (typeof document !== 'undefined' && document.hidden)) { poser(cible); animServos.set(croix, { cible, actuel: cible, id: 0 }); return; }
+    const etat = { cible, actuel: depart, id: 0 }, t0 = performance.now();
+    const pas = t => {
+        const f = Math.min(1, (t - t0) / duree);
+        etat.actuel = depart + (cible - depart) * f;
+        poser(etat.actuel);
+        if (f < 1) etat.id = requestAnimationFrame(pas);
+    };
+    animServos.set(croix, etat);
+    poser(depart);
+    etat.id = requestAnimationFrame(pas);
+    // Filet de securite si les images cessent d'arriver (onglet passe en arriere-plan pendant la rotation).
+    etat.fin = setTimeout(() => { if (etat.actuel !== cible) { cancelAnimationFrame(etat.id); etat.actuel = cible; poser(cible); } }, duree + 200);
+}
+
 /** Servomoteur dessine en direct : angle (degres, palonnier) ou rotation continue (tourne, duree d'un tour, inverse). */
 export function allumerServo(g, etat) {
     const croix = g.querySelector('.mv-croix-servo');
-    if (croix && etat.angle !== undefined) croix.setAttribute('transform', `rotate(${Number(etat.angle).toFixed(1)})`);
-    const secteur = g.querySelector('.mv-secteur-servo');
-    if (secteur && etat.angle !== undefined) secteur.setAttribute('d', secteurServo(etat.angle));
+    if (croix && etat.angle !== undefined) tournerServo(g, croix, g.querySelector('.mv-secteur-servo'), Number(etat.angle));
     const roue = g.querySelector('.mv-roue-servo');
     if (roue) {
         roue.classList.toggle('mv-tourne', !!etat.tourne);
