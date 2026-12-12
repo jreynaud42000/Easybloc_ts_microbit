@@ -1566,26 +1566,34 @@ function dessinServo(x, y, m) {
         const t = Math.PI - a * Math.PI / 180, c = Math.cos(t), si = Math.sin(t);
         out.push(`<path d="M ${cx + c * (r - 4)} ${cy - si * (r - 4)} L ${cx + c * (r + 4)} ${cy - si * (r + 4)}" stroke="#6b7278" stroke-width="1.6"/>`);
     });
-    // Palonnier en croix : 4 bras effiles perces, moyeu, vis ; le repere orange est sur le bras de gauche (0 degre)
-    const bras = (lg, couleur) => `<path d="M 0 ${-1.8 * k} L ${-lg} ${-1.1 * k} A ${1.1 * k} ${1.1 * k} 0 0 0 ${-lg} ${1.1 * k} L 0 ${1.8 * k} Z"
-              fill="${couleur}" stroke="#8b949b" stroke-width="1"/>
-            ${[3.6, 5.2, 6.8].filter(d => d * k < lg - 0.5 * k).map(d => `<circle cx="${-d * k}" cy="0" r="${0.38 * k}" fill="#b5bcc2"/>`).join('')}`;
-    out.push(`<g transform="translate(${cx} ${cy})"><g class="mv-croix-servo" transform="rotate(90)">
-                <g transform="rotate(180)">${bras(7.6 * k, '#f4f4f4')}</g>
-                <g transform="rotate(90)">${bras(6.4 * k, '#f4f4f4')}</g>
-                <g transform="rotate(-90)">${bras(6.4 * k, '#f4f4f4')}</g>
-                ${bras(7.6 * k, '#f4f4f4')}
-                <circle cx="${-6.6 * k}" cy="0" r="${0.75 * k}" fill="#f39c12"/>
-                <circle cx="0" cy="0" r="${2.6 * k}" fill="#f4f4f4" stroke="#8b949b" stroke-width="1"/>
-                <circle cx="0" cy="0" r="${0.9 * k}" fill="#9aa1a5" stroke="#6b7278" stroke-width="0.8"/>
-              </g></g>`);
+    // Palonnier a un bras orange (dec. 2026, maquette A choisie par l'utilisateur : la croix blanche se voyait mal) :
+    // le secteur orange clair montre l'angle parcouru depuis 0 (a gauche) ; 90 = vers le haut, 180 = a droite.
+    out.push(`<g transform="translate(${cx} ${cy})">
+                <path class="mv-secteur-servo" d="${secteurServo(90)}" fill="#f39c12" fill-opacity="0.35"/>
+                <g class="mv-croix-servo" transform="rotate(90)">
+                  <path d="M 0 ${-2.0 * k} L ${-SERVO_BRAS * k} ${-1.2 * k} A ${1.2 * k} ${1.2 * k} 0 0 0 ${-SERVO_BRAS * k} ${1.2 * k} L 0 ${2.0 * k} Z"
+                        fill="#f39c12" stroke="#854f0b" stroke-width="1.2"/>
+                  ${[3.8, 5.6, 7.4].map(d => `<circle cx="${-d * k}" cy="0" r="${0.4 * k}" fill="#854f0b"/>`).join('')}
+                  <circle cx="0" cy="0" r="${2.6 * k}" fill="#f4f4f4" stroke="#5f5e5a" stroke-width="1.2"/>
+                  <circle cx="0" cy="0" r="${0.9 * k}" fill="#9aa1a5" stroke="#6b7278" stroke-width="0.8"/>
+                </g></g>`);
     return out.join('\n');
+}
+
+const SERVO_BRAS = 8.4;
+/** Secteur de 0 (a gauche) a l'angle du bras, centre sur l'axe (rayon un peu plus court que le bras). */
+function secteurServo(angle) {
+    const a = Math.max(0, Math.min(180, Number(angle) || 0)) * Math.PI / 180, r = (SERVO_BRAS - 0.6) * K_MODULE;
+    if (a < 0.01) return '';
+    return `M 0 0 L ${-r} 0 A ${r} ${r} 0 0 1 ${(-r * Math.cos(a)).toFixed(2)} ${(-r * Math.sin(a)).toFixed(2)} Z`;
 }
 
 /** Servomoteur dessine en direct : angle (degres, palonnier) ou rotation continue (tourne, duree d'un tour, inverse). */
 export function allumerServo(g, etat) {
     const croix = g.querySelector('.mv-croix-servo');
     if (croix && etat.angle !== undefined) croix.setAttribute('transform', `rotate(${Number(etat.angle).toFixed(1)})`);
+    const secteur = g.querySelector('.mv-secteur-servo');
+    if (secteur && etat.angle !== undefined) secteur.setAttribute('d', secteurServo(etat.angle));
     const roue = g.querySelector('.mv-roue-servo');
     if (roue) {
         roue.classList.toggle('mv-tourne', !!etat.tourne);
