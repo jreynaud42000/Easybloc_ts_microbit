@@ -1915,6 +1915,13 @@ let messageCablage = '';
 // qui suivent (messageCablage, lui, ne survit qu'au premier : apres la notice, il etait efface avant d'etre lu).
 let messageMux = '', messageMuxFin = 0, minuterieMux = 0;
 
+/** Texte de l'ecran LCD d'un module branche sur un canal du multiplexeur (cle « … · canal n », un.js : lcdParCanal),
+    sinon null (ecran sur le bus de la carte : celui de « Peripheriques »). */
+function lignesDuCanal(g) {
+    const m = /· canal (\d+)$/.exec(g.dataset.id || '');
+    return m && window.lcdParCanal ? window.lcdParCanal(Number(m[1])) : null;
+}
+
 /** Modules I2C a ranger sur le multiplexeur : en conflit d'adresse et branches sur le bus de la carte (pas deja sur un
     canal). Deux modules en conflit sur un meme canal : rien a proposer, l'eleve change le canal de l'un des deux. */
 function aRangerSurMultiplexeur(etat) {
@@ -2451,10 +2458,11 @@ const LECTEURS = {
         if (ecran && fond) { const c = getComputedStyle(ecran).backgroundColor; if (c && c !== 'rgba(0, 0, 0, 0)') fond.setAttribute('fill', c); }
         const eteint = !!ecran && ecran.classList.contains('eteint');
         const encre = cellule ? getComputedStyle(cellule).color : '';
+        const parCanal = lignesDuCanal(g);
         $$('.mv-lcd', g).forEach(t => {
             t.setAttribute('fill', eteint ? 'transparent' : encre || '#f2f6fb');
             const ligne = $('grove-lcd-l' + t.dataset.l);
-            t.textContent = ligne ? $$('.lcd-cell', ligne).map(c => c.textContent || ' ').join('') : '';
+            t.textContent = parCanal ? parCanal[t.dataset.l] : ligne ? $$('.lcd-cell', ligne).map(c => c.textContent || ' ').join('') : '';
         });
         return '';
     },
@@ -2462,7 +2470,7 @@ const LECTEURS = {
         if (!g.querySelector('.mv-lcd-vitre')) return LECTEURS.lcd(g);
         // Dessin du modele : meme texte et meme retroeclairage que le tableau de « Peripheriques » (un.js)
         const etat = window.etatLcdRgb ? window.etatLcdRgb() : null, ecran = $('grove-lcd');
-        const lignes = [0, 1].map(l => { const z = $('grove-lcd-l' + l); return z ? $$('.lcd-cell', z).map(c => c.textContent || ' ').join('') : ''; });
+        const lignes = lignesDuCanal(g) || [0, 1].map(l => { const z = $('grove-lcd-l' + l); return z ? $$('.lcd-cell', z).map(c => c.textContent || ' ').join('') : ''; });
         allumerLcdRgb(g, etat && etat.retro && etat.rgb ? etat.rgb : null, lignes, !(ecran && ecran.classList.contains('eteint')));
         return '';
     },

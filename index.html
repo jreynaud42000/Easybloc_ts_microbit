@@ -4325,9 +4325,9 @@
             '_grove_gestes': _grove_gestes, '_grove_th': _grove_th,
             '_grove_lcd': _grove_lcd, '_grove_lcdrgb': _grove_lcdrgb, '_grove_couleur': _grove_couleur,
             '_grove_scd30': _grove_scd30, '_grove_scd41': _grove_scd41,
-            # Multiplexeur I2C : un seul ecran LCD simule, il montre le dernier ecrit (quel que soit le canal)
-            '_multiplexeur': lambda canal: None,
-            '_multiplexeur_fin': lambda: None,
+            # Multiplexeur I2C : canal ouvert, pour que chaque ecran LCD du montage ait son texte (un.js, lcdParCanal)
+            '_multiplexeur': lambda canal: window.simu_mux(canal),
+            '_multiplexeur_fin': lambda: window.simu_muxFin(),
             '_servo_etat': _servo_etat, '_servo_impulsion': _servo_impulsion,
             '_servo_angle': _servo_angle, '_servo_arreter': _servo_arreter,
             '_servo_continu': _servo_continu, '_servo_intervalle': _servo_intervalle,

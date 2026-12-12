@@ -9756,6 +9756,10 @@ try {
         "toutes les 5 secondes.",
         [exStart(exB('grove_rtc_regler', null, { JOUR: exN(1), MOIS: exN(9), ANNEE: exN(2026), HEURE: exN(8), MINUTE: exN(0), SECONDE: exN(0) })),
          exLoop(exB('faire_defiler', null, { VALEUR: exV(exB('grove_rtc_texte')) }), exWait(5))]);
+    exemple(['grove_mux_canal'], 'Deux écrans LCD identiques', "Deux écrans LCD 16x2 branchés sur les canaux 0 et 1 du " +
+        "multiplexeur affichent chacun leur texte.",
+        [exStart(exB('grove_mux_canal', { CANAL: '0' }, { DO: exDans(exB('grove_lcd_texte', null, { TEXTE: exT('Écran 1'), X: exN(0), Y: exN(0) })) }),
+                 exB('grove_mux_canal', { CANAL: '1' }, { DO: exDans(exB('grove_lcd_texte', null, { TEXTE: exT('Écran 2'), X: exN(0), Y: exN(0) })) }))]);
     exemple(['grove_rtc_lire'], 'Réveil', "Le buzzer (P0) sonne à 7 h 30.",
         [exLoop(exSi(exB('logic_operation', { OP: 'AND' }, {
             A: exV(exComp('EQ', exB('grove_rtc_lire', { CHAMP: 'heure' }), exB('math_number', { NUM: 7 }))),
@@ -12558,6 +12562,16 @@ try {
     let etatLeds = {};
     let gesteGroveEnAttente = '';
     let tamponLcd = ['                ', '                '];
+    // Un texte par canal du multiplexeur I2C : tamponLcd est celui du dernier canal utilise (montre dans
+    // « Peripheriques ») ; les autres attendent dans lcdCanaux. Le montage dessine chaque ecran avec celui de son canal.
+    let canalLcd = null, lcdCanaux = {};
+    function changerCanalLcd(canal) {
+        if (canal === canalLcd) return;
+        lcdCanaux[canalLcd] = tamponLcd;
+        tamponLcd = lcdCanaux[canal] || ['                ', '                '];
+        canalLcd = canal;
+    }
+    window.lcdParCanal = canal => (canal === canalLcd ? tamponLcd : lcdCanaux[canal]) || ['                ', '                '];
     // Module LCD RGB Backlight : couleur du fond [r, v, b] et fond allume ou
     // non. null = module v1 (fond bleu fixe, voir le CSS de #grove-lcd).
     let fondLcdRgb = null;
@@ -13383,6 +13397,10 @@ try {
         afficher7Segments('00,00,00,00', false);
         gesteGroveEnAttente = '';
         tamponLcd = ['                ', '                '];
+        canalLcd = null;
+        lcdCanaux = {};
+        canalMuxSimu = null;
+        pileMuxSimu.length = 0;
         if (zoneLcd) zoneLcd.classList.remove('eteint');
         fondLcdRgb = null;
         retroLcdAllume = true;
@@ -13438,8 +13456,14 @@ try {
 
     window.simu_lcd = function(action, texte, x, y) {
         window.simuQueue.push({ type: 'lcd', action: String(action),
-                                texte: String(texte), x: Number(x), y: Number(y) });
+                                texte: String(texte), x: Number(x), y: Number(y), canal: canalMuxSimu });
     };
+    // Multiplexeur I2C (bloc « sur le canal … ») : canal ouvert au moment ou le programme ecrit sur l'ecran. Chaque
+    // canal a son propre ecran LCD simule (dec. 2026, demande de l'utilisateur : deux ecrans, deux textes).
+    let canalMuxSimu = null;
+    const pileMuxSimu = [];
+    window.simu_mux = function(canal) { pileMuxSimu.push(canalMuxSimu); canalMuxSimu = Number(canal); };
+    window.simu_muxFin = function() { canalMuxSimu = pileMuxSimu.length ? pileMuxSimu.pop() : null; };
     window.simu_motorbitMoteur = function(numero, vitesse) {
         window.simuQueue.push({ type: 'motorbitMoteur', numero: Number(numero), vitesse: Number(vitesse) });
     };
@@ -13839,6 +13863,7 @@ try {
             window.simu_playQueue();
         }
         else if (action.type === 'lcd') {
+            changerCanalLcd(action.canal === undefined ? null : action.canal);
             if (action.action === 'init' || action.action === 'effacer') {
                 tamponLcd = ['                ', '                '];
                 if (action.action === 'init') {

@@ -3027,6 +3027,23 @@ window.FICHES = [
     ],
     legende: 'L\'horloge est réglée une fois au démarrage, puis l\'heure défile toutes les 5 secondes.',
   },
+  {
+    t: 'grove_mux_canal',
+    titre: 'sur le canal … du multiplexeur I2C',
+    sert: 'Fait fonctionner **ensemble deux modules I2C qui ont la même adresse**, par exemple deux écrans LCD : chacun est branché sur son **canal** du multiplexeur I2C Grove 8 canaux (TCA9548A).',
+    util: [
+      'Branchez le multiplexeur sur le port **I2C** de la carte, puis chaque module sur la prise de son canal (**CH0 à CH7**).',
+      'Choisissez le canal dans la liste du bloc, puis placez **dedans** les blocs du module branché sur ce canal.',
+      'Un module par canal : un bloc « sur le canal 0 » pour le premier écran, un bloc « sur le canal 1 » pour le second.',
+    ],
+    savoir: [
+      'Le bloc **ouvre** le canal, exécute les blocs qu\'il contient, puis **referme** le multiplexeur (ou revient au canal d\'avant).',
+      'Deux modules à la même adresse sur le bus de la carte : le montage les entoure de rouge et propose « **Utiliser le multiplexeur I2C** », qui range chacun sur son canal.',
+      'Les modules dont l\'adresse est différente (écran OLED, horloge…) peuvent rester branchés sur la carte, sans multiplexeur.',
+      'Dans le simulateur, chaque écran LCD du montage montre le texte de **son canal** ; le tableau « Périphériques » montre le dernier écran utilisé.',
+    ],
+    legende: 'Le premier écran (canal 0) affiche « Écran 1 », le second (canal 1) affiche « Écran 2 ».',
+  },
   // ═══════════════ Logique ═══════════════
   {
     t: 'controls_if',

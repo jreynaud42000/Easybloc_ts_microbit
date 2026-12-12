@@ -2663,6 +2663,22 @@ window.FICHES_EN = {
     ],
     legende: 'The clock is set once at start, then the time scrolls every 5 seconds.',
   },
+  grove_mux_canal: {
+    titre: 'on channel … of the I2C multiplexer',
+    sert: 'Lets **two I2C modules with the same address** work together, for example two LCD screens: each one is plugged into its own **channel** of the Grove 8-channel I2C multiplexer (TCA9548A).',
+    util: [
+      'Plug the multiplexer into the board\'s **I2C** port, then each module into the socket of its channel (**CH0 to CH7**).',
+      'Choose the channel in the block\'s list, then put the blocks of the module plugged into that channel **inside** it.',
+      'One module per channel: an ‘on channel 0’ block for the first screen, an ‘on channel 1’ block for the second one.',
+    ],
+    savoir: [
+      'The block **opens** the channel, runs the blocks inside it, then **closes** the multiplexer (or goes back to the previous channel).',
+      'Two modules with the same address on the board\'s bus: the wiring outlines them in red and offers ‘**Use the I2C multiplexer**’, which puts each one on its own channel.',
+      'Modules with a different address (OLED screen, clock…) can stay plugged into the board, without the multiplexer.',
+      'In the simulator, each LCD screen of the wiring shows the text of **its channel**; the ‘Peripherals’ table shows the last screen used.',
+    ],
+    legende: 'The first screen (channel 0) shows ‘Screen 1’, the second one (channel 1) shows ‘Screen 2’.',
+  },
   // ═══════════════ Logic ═══════════════
   controls_if: {
     titre: 'if … do … else …',
@@ -3586,6 +3602,8 @@ window.FICHES_EN = {
   },
 };
 window.EXEMPLES_EN = {
+  'Écran 1': 'Screen 1',
+  'Écran 2': 'Screen 2',
   'prenoms': 'names',
   'scores': 'scores',
   'courses': 'shopping',
